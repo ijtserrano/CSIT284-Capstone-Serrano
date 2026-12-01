@@ -17,10 +17,10 @@ class _HomeScreenState extends State<HomeScreen> {
   final db = FirestoreService();
   late Future<List<Student>> future = db.getStudents();
 
-  
+  // Search + filter state
   final searchController = TextEditingController();
   String query = '';
-  String filter = 'All';
+  String filter = 'All'; // All | Present | Absent
 
   @override
   void dispose() {
@@ -42,6 +42,31 @@ class _HomeScreenState extends State<HomeScreen> {
           (filter == 'Absent' && !s.isPresent);
       return matchesName && matchesStatus;
     }).toList();
+  }
+
+  Future<void> confirmDelete(Student s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete student?'),
+        content: Text('Are you sure you want to delete ${s.name}? '
+            'This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await db.deleteStudent(s.id);
+      refresh();
+    }
   }
 
   void showNameDialog({Student? student}) {
@@ -110,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: Column(
         children: [
-          
+          // Search bar
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
@@ -133,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onChanged: (v) => setState(() => query = v),
             ),
           ),
-          
+          // Filter chips
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -150,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          
+          // Student list
           Expanded(
             child: FutureBuilder<List<Student>>(
               future: future,
@@ -198,10 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.delete),
-                              onPressed: () async {
-                                await db.deleteStudent(s.id);
-                                refresh();
-                              },
+                              onPressed: () => confirmDelete(s),
                             ),
                           ],
                         ),

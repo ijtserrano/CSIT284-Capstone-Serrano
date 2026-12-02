@@ -20,18 +20,45 @@ class SummaryScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           final students = snapshot.data!;
+          final total = students.length;
           final present = students.where((s) => s.isPresent).length;
+          final absent = total - present;
+          final ratio = total == 0 ? 0.0 : present / total;
+          final percent = (ratio * 100).toStringAsFixed(0);
+
           return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Total: ${students.length}',
-                    style: const TextStyle(fontSize: 22)),
-                Text('Present: $present',
-                    style: const TextStyle(fontSize: 22, color: Colors.green)),
-                Text('Absent: ${students.length - present}',
-                    style: const TextStyle(fontSize: 22, color: Colors.red)),
-              ],
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$percent%',
+                      style: const TextStyle(
+                          fontSize: 56, fontWeight: FontWeight.bold)),
+                  const Text('Attendance rate',
+                      style: TextStyle(fontSize: 16, color: Colors.grey)),
+                  const SizedBox(height: 16),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 14,
+                      color: Colors.green,
+                      backgroundColor: Colors.red.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text('$present of $total students present',
+                      style: const TextStyle(fontSize: 16)),
+                  const SizedBox(height: 24),
+                  Text('Total: $total', style: const TextStyle(fontSize: 22)),
+                  Text('Present: $present',
+                      style:
+                          const TextStyle(fontSize: 22, color: Colors.green)),
+                  Text('Absent: $absent',
+                      style: const TextStyle(fontSize: 22, color: Colors.red)),
+                ],
+              ),
             ),
           );
         },

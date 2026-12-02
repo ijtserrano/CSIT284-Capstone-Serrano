@@ -65,8 +65,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (ok == true) {
       await db.deleteStudent(s.id);
+      showMessage('Student deleted');
       refresh();
     }
+  }
+
+  void showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   void showNameDialog({Student? student}) {
@@ -88,8 +101,10 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.pop(context);
               if (student == null) {
                 await db.addStudent(name);
+                showMessage('Student added');
               } else {
                 await db.updateName(student.id, name);
+                showMessage('Student updated');
               }
               refresh();
             },
@@ -198,15 +213,39 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     for (var s in students)
                       ListTile(
+                        tileColor: s.isPresent
+                            ? Colors.green.withValues(alpha: 0.08)
+                            : Colors.red.withValues(alpha: 0.06),
                         leading: Checkbox(
                           value: s.isPresent,
+                          activeColor: Colors.green,
                           onChanged: (v) async {
                             await db.setPresent(s.id, v ?? false);
                             refresh();
                           },
                         ),
                         title: Text(s.name),
-                        subtitle: Text(s.isPresent ? 'Present' : 'Absent'),
+                        subtitle: Row(
+                          children: [
+                            Icon(
+                              s.isPresent
+                                  ? Icons.check_circle
+                                  : Icons.cancel,
+                              size: 16,
+                              color: s.isPresent ? Colors.green : Colors.red,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              s.isPresent ? 'Present' : 'Absent',
+                              style: TextStyle(
+                                color: s.isPresent
+                                    ? Colors.green.shade700
+                                    : Colors.red.shade700,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                         onTap: () {
                           Navigator.push(
                             context,

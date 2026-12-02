@@ -10,12 +10,12 @@ class FirestoreService {
   static const base = '$root/students';
   static const headers = {'Content-Type': 'application/json'};
 
-  // READ
+  
   Future<List<Student>> getStudents() async {
     final res = await http.get(Uri.parse('$base?key=$apiKey&pageSize=100'));
     if (res.statusCode != 200) throw Exception(res.body);
     final docs = (jsonDecode(res.body)['documents'] ?? []) as List;
-    return docs.map((d) {
+    final students = docs.map((d) {
       final f = d['fields'] ?? {};
       return Student(
         id: (d['name'] as String).split('/').last,
@@ -23,9 +23,12 @@ class FirestoreService {
         isPresent: f['isPresent']?['booleanValue'] ?? false,
       );
     }).toList();
+    students.sort(
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return students;
   }
 
-  // CREATE
+  
   Future<void> addStudent(String name) async {
     await http.post(
       Uri.parse('$base?key=$apiKey'),
@@ -39,7 +42,7 @@ class FirestoreService {
     );
   }
 
-  // UPDATE
+
   Future<void> setPresent(String id, bool value) async {
     await http.patch(
       Uri.parse('$base/$id?key=$apiKey&updateMask.fieldPaths=isPresent'),
@@ -64,12 +67,12 @@ class FirestoreService {
     );
   }
 
-  // DELETE
+ 
   Future<void> deleteStudent(String id) async {
     await http.delete(Uri.parse('$base/$id?key=$apiKey'));
   }
 
-  // CREATE SESSION
+
   Future<void> createSession(String code) async {
     await http.post(
       Uri.parse('$root/sessions?key=$apiKey'),
@@ -83,7 +86,7 @@ class FirestoreService {
     );
   }
 
-  // CHECK IF A SESSION CODE EXISTS
+  
   Future<bool> sessionExists(String code) async {
     final res = await http.post(
       Uri.parse('$root:runQuery?key=$apiKey'),

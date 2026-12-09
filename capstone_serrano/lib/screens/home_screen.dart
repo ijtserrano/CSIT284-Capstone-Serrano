@@ -70,6 +70,37 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // NEW CLASS: set every present student back to absent
+  Future<void> newClass() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Start a new class?'),
+        content: const Text(
+            'This marks every student as Absent so the next class starts fresh.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    final students = await db.getStudents();
+    await Future.wait([
+      for (final s in students)
+        if (s.isPresent) db.setPresent(s.id, false),
+    ]);
+    showMessage('All students reset to absent');
+    refresh();
+  }
+
   void showMessage(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -121,6 +152,11 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Attendance Checker'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.restart_alt),
+            tooltip: 'New Class (reset)',
+            onPressed: newClass,
+          ),
           IconButton(
             icon: const Icon(Icons.qr_code),
             tooltip: 'Start Session',

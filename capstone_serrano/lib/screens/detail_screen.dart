@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../widgets/student_card.dart';
 
 class DetailScreen extends StatelessWidget {

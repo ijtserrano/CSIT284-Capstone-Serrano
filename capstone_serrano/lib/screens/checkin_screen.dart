@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/student.dart';
 import '../services/firestore_service.dart';
+import 'scan_screen.dart';
 
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({super.key});
@@ -16,6 +17,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
   Student? selected;
   String message = '';
 
+  @override
+  void dispose() {
+    codeController.dispose();
+    super.dispose();
+  }
+
   Future<void> checkIn() async {
     if (selected == null) {
       setState(() => message = 'Select your name first');
@@ -28,6 +35,20 @@ class _CheckInScreenState extends State<CheckInScreen> {
     }
     await db.setPresent(selected!.id, true);
     setState(() => message = '${selected!.name} marked present!');
+  }
+
+  Future<void> scanQr() async {
+    if (selected == null) {
+      setState(() => message = 'Select your name first, then scan');
+      return;
+    }
+    final code = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const ScanScreen()),
+    );
+    if (code == null || !mounted) return;
+    codeController.text = code;
+    await checkIn();
   }
 
   @override
@@ -57,6 +78,17 @@ class _CheckInScreenState extends State<CheckInScreen> {
                   ],
                   onChanged: (s) => setState(() => selected = s),
                 ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: scanQr,
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Scan QR Code'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text('or enter the code manually'),
                 TextField(
                   controller: codeController,
                   decoration: const InputDecoration(labelText: 'Session code'),

@@ -4,7 +4,8 @@ import '../services/firestore_service.dart';
 import 'detail_screen.dart';
 import 'summary_screen.dart';
 import 'session_screen.dart';
-import 'checkin_screen.dart';
+import 'welcome_screen.dart';
+import '../services/auth_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -85,6 +86,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ---- Actions ------------------------------------------------------
+
+  void logout() {
+    AuthService.instance.signOut();
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+      (route) => false,
+    );
+  }
 
   Future<void> confirmDelete(Student s) async {
     final ok = await showDialog<bool>(
@@ -198,13 +208,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(builder: (_) => const SummaryScreen())),
           ),
           IconButton(
-            icon: const Icon(Icons.how_to_reg),
-            tooltip: 'Check In',
-            onPressed: () async {
-              await Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const CheckInScreen()));
-              refresh();
-            },
+            icon: const Icon(Icons.logout),
+            tooltip: 'Log out',
+            onPressed: logout,
           ),
         ],
       ),

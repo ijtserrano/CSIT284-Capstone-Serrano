@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Security rules for the Attendance Checker (Cloud Firestore).
+//
+// The app talks to Firestore through the REST API with a Web API key and
+// does not send the teacher's login token, so these rules allow
+// unauthenticated reads/writes but validate the shape of every document.
+// Teacher login is enforced in the app's UI, not in these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // students: { name: string, isPresent: bool }
+    match /students/{studentId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['name', 'isPresent'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.isPresent is bool;
+      allow delete: if true;
+    }
+
+    // sessions: { code: string, createdAt: string, active: bool }
+    match /sessions/{sessionId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['code', 'createdAt', 'active'])
+        && request.resource.data.code is string
+        && request.resource.data.code.size() >= 4
+        && request.resource.data.code.size() <= 8
+        && request.resource.data.createdAt is string
+        && (!('active' in request.resource.data) || request.resource.data.active is bool);
+      allow delete: if false;
+    }
+
+    // everything else is closed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

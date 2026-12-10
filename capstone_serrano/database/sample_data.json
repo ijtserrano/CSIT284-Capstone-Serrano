@@ -1,0 +1,16 @@
+{
+  "students": [
+    { "name": "Ana Reyes", "isPresent": false },
+    { "name": "Ben Cruz", "isPresent": false },
+    { "name": "Carla Mendoza", "isPresent": false },
+    { "name": "Dan Lim", "isPresent": false },
+    { "name": "Ella Torres", "isPresent": false }
+  ],
+  "sessions": [
+    {
+      "code": "4821",
+      "createdAt": "2026-12-10T09:00:00.000",
+      "active": true
+    }
+  ]
+}

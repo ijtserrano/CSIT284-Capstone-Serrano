@@ -53,10 +53,22 @@ class _CheckInScreenState extends State<CheckInScreen> {
 
     setState(() => busy = true);
     try {
-      final ok = await db.sessionExists(code);
-      if (!ok) {
-        setMessage('Invalid session code', error: true);
-        return;
+      final status = await db.checkSession(code);
+      switch (status) {
+        case SessionStatus.invalid:
+          setMessage('Invalid session code', error: true);
+          return;
+        case SessionStatus.expired:
+          setMessage(
+              'This session has expired. Ask your teacher for a new code.',
+              error: true);
+          return;
+        case SessionStatus.ended:
+          setMessage('This session has ended. Ask your teacher for a new code.',
+              error: true);
+          return;
+        case SessionStatus.valid:
+          break;
       }
       await db.setPresent(selected!.id, true);
       setMessage('${selected!.name} marked present!');

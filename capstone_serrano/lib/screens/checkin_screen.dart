@@ -16,6 +16,8 @@ class _CheckInScreenState extends State<CheckInScreen> {
   late Future<List<Student>> future = db.getStudents();
   Student? selected;
   String message = '';
+  bool isError = false;
+  bool busy = false;
 
   @override
   void dispose() {
@@ -23,23 +25,51 @@ class _CheckInScreenState extends State<CheckInScreen> {
     super.dispose();
   }
 
+  void setMessage(String text, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      message = text;
+      isError = error;
+    });
+  }
+
+  void reload() {
+    setState(() {
+      future = db.getStudents();
+    });
+  }
+
   Future<void> checkIn() async {
+    if (busy) return; // ignore double taps
     if (selected == null) {
-      setState(() => message = 'Select your name first');
+      setMessage('Select your name first', error: true);
       return;
     }
-    final ok = await db.sessionExists(codeController.text.trim());
-    if (!ok) {
-      setState(() => message = 'Invalid session code');
+    final code = codeController.text.trim();
+    if (code.isEmpty) {
+      setMessage('Enter or scan the session code', error: true);
       return;
     }
-    await db.setPresent(selected!.id, true);
-    setState(() => message = '${selected!.name} marked present!');
+
+    setState(() => busy = true);
+    try {
+      final ok = await db.sessionExists(code);
+      if (!ok) {
+        setMessage('Invalid session code', error: true);
+        return;
+      }
+      await db.setPresent(selected!.id, true);
+      setMessage('${selected!.name} marked present!');
+    } catch (e) {
+      setMessage(e.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   Future<void> scanQr() async {
     if (selected == null) {
-      setState(() => message = 'Select your name first, then scan');
+      setMessage('Select your name first, then scan', error: true);
       return;
     }
     final code = await Navigator.push<String>(
@@ -61,7 +91,23 @@ class _CheckInScreenState extends State<CheckInScreen> {
           future: future,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return Center(child: Text('Error: ${snapshot.error}'));
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
+                    const SizedBox(height: 12),
+                    Text(snapshot.error.toString(),
+                        textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: reload,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
             }
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
@@ -82,7 +128,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: scanQr,
+                    onPressed: busy ? null : scanQr,
                     icon: const Icon(Icons.qr_code_scanner),
                     label: const Text('Scan QR Code'),
                   ),
@@ -95,9 +141,24 @@ class _CheckInScreenState extends State<CheckInScreen> {
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                    onPressed: checkIn, child: const Text('Check In')),
+                  onPressed: busy ? null : checkIn,
+                  child: busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Check In'),
+                ),
                 const SizedBox(height: 16),
-                Text(message, style: const TextStyle(fontSize: 18)),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: isError ? Colors.red.shade700 : null,
+                  ),
+                ),
               ],
             );
           },

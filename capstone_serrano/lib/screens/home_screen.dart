@@ -44,6 +44,48 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
   }
 
+  // ---- Messages -----------------------------------------------------
+
+  void showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  void showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(error.toString()),
+          backgroundColor: Colors.red.shade700,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+  }
+
+  /// Runs a database action. Shows [success] if it works, or a red
+  /// error message if it fails. Always refreshes the list afterwards
+  /// so the screen matches what is really saved.
+  Future<void> run(Future<void> Function() action, {String? success}) async {
+    try {
+      await action();
+      if (success != null) showMessage(success);
+    } catch (e) {
+      showError(e);
+    }
+    if (mounted) refresh();
+  }
+
+  // ---- Actions ------------------------------------------------------
+
   Future<void> confirmDelete(Student s) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -64,9 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (ok == true) {
-      await db.deleteStudent(s.id);
-      showMessage('Student deleted');
-      refresh();
+      await run(() => db.deleteStudent(s.id), success: 'Student deleted');
     }
   }
 
@@ -92,25 +132,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (ok != true) return;
 
-    final students = await db.getStudents();
-    await Future.wait([
-      for (final s in students)
-        if (s.isPresent) db.setPresent(s.id, false),
-    ]);
-    showMessage('All students reset to absent');
-    refresh();
-  }
-
-  void showMessage(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    await run(() async {
+      final students = await db.getStudents();
+      await Future.wait([
+        for (final s in students)
+          if (s.isPresent) db.setPresent(s.id, false),
+      ]);
+    }, success: 'All students reset to absent');
   }
 
   void showNameDialog({Student? student}) {
@@ -131,13 +159,11 @@ class _HomeScreenState extends State<HomeScreen> {
               if (name.isEmpty) return;
               Navigator.pop(context);
               if (student == null) {
-                await db.addStudent(name);
-                showMessage('Student added');
+                await run(() => db.addStudent(name), success: 'Student added');
               } else {
-                await db.updateName(student.id, name);
-                showMessage('Student updated');
+                await run(() => db.updateName(student.id, name),
+                    success: 'Student updated');
               }
-              refresh();
             },
             child: const Text('Save'),
           ),
@@ -145,6 +171,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  // ---- UI -----------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +260,29 @@ class _HomeScreenState extends State<HomeScreen> {
               future: future,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off,
+                              size: 48, color: Colors.grey),
+                          const SizedBox(height: 12),
+                          Text(
+                            snapshot.error.toString(),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton.icon(
+                            onPressed: refresh,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -255,10 +305,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         leading: Checkbox(
                           value: s.isPresent,
                           activeColor: Colors.green,
-                          onChanged: (v) async {
-                            await db.setPresent(s.id, v ?? false);
-                            refresh();
-                          },
+                          onChanged: (v) =>
+                              run(() => db.setPresent(s.id, v ?? false)),
                         ),
                         title: Text(s.name),
                         subtitle: Row(

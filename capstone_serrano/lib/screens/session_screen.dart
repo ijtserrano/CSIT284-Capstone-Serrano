@@ -16,13 +16,28 @@ class _SessionScreenState extends State<SessionScreen> {
   bool loading = false;
 
   Future<void> start() async {
+    if (loading) return;
     setState(() => loading = true);
     final c = (1000 + Random().nextInt(9000)).toString();
-    await db.createSession(c);
-    setState(() {
-      code = c;
-      loading = false;
-    });
+    try {
+      await db.createSession(c);
+      if (!mounted) return;
+      setState(() => code = c);
+    } catch (e) {
+      // The session was NOT saved, so don't show a QR code that won't work.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Could not start session: $e'),
+            backgroundColor: Colors.red.shade700,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override

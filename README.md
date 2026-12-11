@@ -222,7 +222,7 @@ Both are provided separately with the submission. Students do not need a login: 
 - **Internet connection required.** There is no offline mode.
 - **Student list limit.** The app loads up to 100 students, which is enough for one class.
 - **Camera requirements.** QR scanning needs camera permission, and in a browser it only works on `localhost` or HTTPS. The QR code holds only the 4-digit code, so a general QR scanner app will just show the number.
-- **Testing.** The app was tested mainly in Chrome. Android and iOS builds were not fully tested. The project has no automated tests yet, only a placeholder test.
+- **Testing.** The app was tested in Chrome, on an Android emulator, and on a real Android phone (OPPO Reno5 5G, Android 13). iOS builds were not tested. The project has no automated tests yet, only a placeholder test.
 - **Scope.** One class/section only, and no reports export.
 
 ## Future Improvements

@@ -134,7 +134,7 @@ class FirestoreService {
       body: jsonEncode({
         'fields': {
           'code': {'stringValue': code},
-          'createdAt': {'stringValue': DateTime.now().toIso8601String()},
+          'createdAt': {'stringValue': DateTime.now().toUtc().toIso8601String()},
           'active': {'booleanValue': true},
         }
       }),

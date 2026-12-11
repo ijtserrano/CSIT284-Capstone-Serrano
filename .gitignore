@@ -1,1 +1,6 @@
 capstone_serrano/android/build/
+
+build/
+.dart_tool/
+.idea/
+*.iml

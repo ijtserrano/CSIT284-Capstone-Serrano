@@ -1,10 +1,10 @@
 # Attendance Checker (QR-based)
 
-## Developer Information
+## Student Information
 
-- **Student Name:** IJ Cromwell Taban Serrano
+- **Full Name:** IJ Cromwell Taban Serrano
 - **Course:** CSIT284 Capstone
-- **Section:** G02
+- **Year and Section:** BSIT 3, G02
 - **Workstation Number:** 32
 
 ## Project Overview
@@ -56,7 +56,7 @@ The application aims to:
 4. The app checks that the session is valid, not expired and not ended, then marks the student present.
 5. The teacher sees the attendance update on the dashboard and in **Summary**, and can end the session or start a new class.
 
-## Technology Stack
+## Technologies Used
 
 - **Flutter** and **Dart**: app framework and language
 - **Firebase Authentication** (email and password, REST API): teacher login
@@ -66,6 +66,112 @@ The application aims to:
 - **`qr_flutter`**: displays the session QR code
 - **`mobile_scanner`**: scans the QR code with the device camera
 - **Material 3**: UI components and theme
+- **REST API**: all communication with Firebase goes over HTTPS REST
+- **Git and GitHub**: version control and hosting
+
+## Software Design
+
+### Architecture
+
+The app uses a **layered architecture** with a clear separation of concerns. The user interface never talks to Firebase directly; it goes through the service layer.
+
+```mermaid
+flowchart TD
+    UI["Presentation layer: screens and widgets"] --> SVC["Service layer: AuthService, FirestoreService"]
+    SVC --> MODEL["Model: Student, SessionStatus"]
+    SVC -->|HTTPS REST| FB["Firebase: Authentication and Cloud Firestore"]
+```
+
+| Layer | Classes | Responsibility |
+|---|---|---|
+| Presentation | `WelcomeScreen`, `LoginScreen`, `HomeScreen`, `SessionScreen`, `CheckInScreen`, `ScanScreen`, `SummaryScreen`, `StatCard` | Show data and react to the user |
+| Service | `AuthService`, `FirestoreService` | Talk to the Firebase REST APIs and handle errors |
+| Model | `Student`, `SessionStatus` | Represent the data |
+
+### Class design
+
+```mermaid
+classDiagram
+    class AuthService {
+        -String idToken
+        +AuthService instance$
+        +bool isLoggedIn
+        +signIn(email, password)
+        +signOut()
+    }
+    class FirestoreService {
+        +getStudents()
+        +addStudent(name)
+        +setPresent(id, value)
+        +updateName(id, name)
+        +deleteStudent(id)
+        +createSession(code)
+        +endSession(id)
+        +checkSession(code)
+        -_run(request)
+    }
+    class Student {
+        +String id
+        +String name
+        +bool isPresent
+    }
+    class SessionStatus {
+        <<enumeration>>
+        valid
+        invalid
+        expired
+        ended
+    }
+    class AuthException
+    class FirestoreException
+    class LoginScreen
+    class HomeScreen
+    class SessionScreen
+    class CheckInScreen
+    Exception <|.. AuthException
+    Exception <|.. FirestoreException
+    LoginScreen --> AuthService : signs in with
+    HomeScreen --> FirestoreService : uses
+    SessionScreen --> FirestoreService : uses
+    CheckInScreen --> FirestoreService : uses
+    FirestoreService --> Student : creates
+    FirestoreService --> SessionStatus : returns
+    AuthService ..> AuthException : throws
+    FirestoreService ..> FirestoreException : throws
+```
+
+### Database design (ERD)
+
+```mermaid
+erDiagram
+    STUDENTS {
+        string name
+        boolean isPresent
+    }
+    SESSIONS {
+        string code
+        string createdAt
+        boolean active
+    }
+```
+
+The two collections are independent. A successful check-in validates the code against `sessions`, then sets `isPresent` on the student's document.
+
+### Object-oriented principles applied
+
+- **Encapsulation:** `Student` has `final` fields. `AuthService` has a private constructor and keeps the login token private. The screens' state classes (such as `_HomeScreenState`) are private.
+- **Abstraction:** screens call methods like `setPresent()` or `checkSession()` and know nothing about URLs, JSON or HTTP.
+- **Inheritance:** every screen extends `StatelessWidget` or `StatefulWidget`.
+- **Polymorphism:** screens override `build()`. `AuthException` and `FirestoreException` implement `Exception`, so the screens can handle them as errors.
+- **Composition:** `HomeScreen` builds its UI from smaller widgets such as `StatCard`.
+- **Single responsibility:** `AuthService` only handles login, `FirestoreService` only handles data, and `Student` only holds data.
+
+### Design patterns
+
+- **Singleton:** `AuthService.instance` keeps one shared login state for the whole app.
+- **Service layer:** `FirestoreService` hides the REST API and turns documents into `Student` objects.
+- **Centralized error handling:** every request passes through one `_run()` method, which handles timeouts and status codes.
+- **Enumeration:** `SessionStatus` replaces error strings with a fixed set of results.
 
 ## Installation and Setup Instructions
 
@@ -98,7 +204,12 @@ The application aims to:
    ```
    flutter run -d chrome --dart-define=FIREBASE_API_KEY=your_web_api_key
    ```
+   To run on an Android phone or emulator, list the devices with `flutter devices` and use the device ID:
+   ```
+   flutter run -d your_device_id --dart-define=FIREBASE_API_KEY=your_web_api_key
+   ```
    If the key is missing, requests fail with "Bad request (400)" or "Invalid API key".
+   If the Android build stops with an Android Gradle Plugin version error, add `--android-skip-build-dependency-validation` to the command.
 6. **Log in as the teacher** from the first screen, or choose **Student Check-in** to check in as a student.
 
 ### Database
@@ -108,7 +219,7 @@ Follow `capstone_serrano/database/firestore_setup.md`. It explains how to create
 ### Camera permission
 
 - **Chrome:** allow camera access when the browser asks (works on `localhost` or HTTPS)
-- **Android:** the `CAMERA` permission is declared in `AndroidManifest.xml`
+- **Android:** the `INTERNET` and `CAMERA` permissions are declared in `AndroidManifest.xml`
 - **iOS:** `NSCameraUsageDescription` is declared in `Info.plist`
 
 ### Testing the scan
@@ -166,7 +277,7 @@ Welcome
 | Collection | Fields |
 |---|---|
 | `students` | `name` (string), `isPresent` (boolean) |
-| `sessions` | `code` (string), `createdAt` (string, ISO 8601), `active` (boolean) |
+| `sessions` | `code` (string), `createdAt` (string, ISO 8601, UTC), `active` (boolean) |
 
 See `capstone_serrano/database/firestore_setup.md` for sample documents and the security rules.
 
